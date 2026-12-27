@@ -1490,11 +1490,12 @@ function! s:ColorInit(...) "{{{1
                 \ ['#', '\%(\x\{3}\|\x\{6}\|\x\{8\}\)', '\%(\>\|[-_]\)\@='])
 
     if s:HasGui() || &t_Co >= 8 || s:HasColorPattern()
-        " The list of available match() patterns
-        let w:match_list = s:GetMatchList()
+        " Build the window-local cache from the actual matches each time.
+        let matches = s:GetMatchList()
+        let w:match_list = s:MatchCache(matches)
         " If the syntax highlighting got reset, force recreating it
-        if ((empty(w:match_list) || !hlexists(w:match_list[0].group) ||
-            \ (empty(<sid>SynID(w:match_list[0].group)) && !s:force_hl)))
+        if ((empty(matches) || !hlexists(matches[0].group) ||
+            \ (empty(<sid>SynID(matches[0].group)) && !s:force_hl)))
             let s:force_hl = 1
         endif
         if &t_Co > 16 || s:HasGui()
@@ -1510,7 +1511,6 @@ function! s:ColorInit(...) "{{{1
             call extend(s:colors, g:colorizer_custom_colors, 'force')
         endif
         let s:colornamepattern =  s:GetColorPattern(keys(s:colors))
-        "call map(w:match_list, 'v:val.pattern')
     else
         throw "nocolor"
     endif
@@ -1683,16 +1683,32 @@ function! s:FGforBG(bg) "{{{1
    end
 endfunction
 
-function! s:DidColor(clr, pat) "{{{1
-    let idx = index(w:match_list, a:pat)
-    if idx > -1
-        let attr = <sid>SynID(a:clr)
-        if (!empty(attr) && get(w:match_list, idx) ==# a:pat)
-            return 1
+function! s:MatchKey(group, priority, pattern) abort "{{{1
+    " Highlight group names are case-insensitive. The pattern is either a
+    " regexp string or a list of positions.
+    return string([tolower(a:group), a:priority, a:pattern])
+endfunction
+
+function! s:MatchCache(matches) abort "{{{1
+    let cache = {}
+    for match in a:matches
+        if has_key(match, 'pattern')
+            let key = s:MatchKey(match.group, match.priority, match.pattern)
+        else
+            " getmatches() exposes matchaddpos() locations as pos1 ... pos8.
+            let positions = []
+            for i in range(1, 8)
+                if !has_key(match, 'pos'.i)
+                    break
+                endif
+                call add(positions, match['pos'.i])
+            endfor
+            let key = s:MatchKey(match.group, match.priority, positions)
         endif
-    endif
-    return 0
-endfu
+        let cache[key] = 1
+    endfor
+    return cache
+endfunction
 
 function! s:DoHlGroup(group, Dict) "{{{1
     if !s:force_hl
@@ -1827,22 +1843,24 @@ endfunction
 
 function! s:SetMatch(group, pattern, param_dict) "{{{1
     call s:DoHlGroup(a:group, a:param_dict)
-    if has_key(a:param_dict, 'pos')
-        call matchaddpos(a:group, a:param_dict.pos, s:default_match_priority)
-        " do not add the pattern to the matchlist
-        call add(w:match_list, a:pattern)
-        return
-    endif
-    if s:DidColor(a:group, a:pattern)
-        return
-    endif
-    " let 'hls' overrule our syntax highlighting
-    if s:use_virtual_text
+    let positional = has_key(a:param_dict, 'pos')
+    if s:use_virtual_text && !positional
         call nvim_buf_set_virtual_text(0, 0, line('.')-1, [['  ', a:group]], {})
-    else
-        call matchadd(a:group, a:pattern, s:default_match_priority)
-        call add(w:match_list, a:pattern)
+        return
     endif
+
+    let key = s:MatchKey(a:group, s:default_match_priority,
+                \ get(a:param_dict, 'pos', a:pattern))
+    if has_key(w:match_list, key)
+        return
+    endif
+    if positional
+        call matchaddpos(a:group, a:param_dict.pos, s:default_match_priority)
+    else
+        " let 'hls' overrule our syntax highlighting
+        call matchadd(a:group, a:pattern, s:default_match_priority)
+    endif
+    let w:match_list[key] = 1
 endfunction
 function! s:Xterm2rgb16(color) "{{{1
         " 16 basic colors
@@ -2126,7 +2144,7 @@ endfunction
 
 function! s:GetMatchList() "{{{1
     " this is window-local!
-    return filter(getmatches(), 'v:val.group =~ ''^\(Color_\w\+\)\|NONE''')
+    return filter(getmatches(), 'v:val.group =~? ''^Color_''')
 endfunction
 
 function! s:CheckTimeout(pattern, force) "{{{1

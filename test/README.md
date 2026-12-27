@@ -43,22 +43,15 @@ Vim highlighting and Taskwarrior themes.
 
 ## Known issues
 
-The following opt-in cases describe intended behavior that does not currently
-pass on the merged baseline (0a92462). They are deliberately excluded from the
-default test target, so new regressions in working features still fail CI.
-They are ordinary assertions, not inverted or swallowed failures:
+All currently recorded regression tests are included in the default suite.
 
-| Test | Current problem |
-| --- | --- |
-| `repeat_match` | Repeated `ColorHighlight` calls can create duplicate matches. |
-
-Run all known issues with:
+For future known bugs, an opt-in case can be added as
+`function! s:Known_name() abort` in `suite.vim`. Its assertions should describe
+the intended behavior, not the current bug. Run opt-in tests with:
 
 ```sh
 test/runtest.sh --known
 ```
 
-Or select one by name, e.g. `test/runtest.sh repeat_match`. These commands return
-a non-zero status while the corresponding bug is present. When a bug is fixed,
-rename its function from `s:Known_name()` to `s:Test_name()` to promote it to
-the default suite.
+When a bug is fixed, rename its function from `s:Known_name()` to
+`s:Test_name()` to promote it to the default suite.

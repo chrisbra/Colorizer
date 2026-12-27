@@ -301,6 +301,91 @@ function! s:Test_duplicate_in_buffer() abort
   call assert_equal(1, len(s:Matches()), 'one pattern per distinct color spelling')
 endfunction
 
+function! s:Test_repeat_match() abort
+  " Three spellings of the same RGB value need distinct patterns.
+  call s:Buffer(['#112233', '#123', 'rgb(17,34,51)', '#ABCDEF', '#aabbcc', '#AABBCC'])
+  ColorHighlight
+  let matches = s:Matches()
+  call assert_equal(6, len(matches))
+  for i in range(3)
+    ColorHighlight
+    call assert_equal(matches, s:Matches(), 'existing match IDs and patterns stay unchanged')
+  endfor
+  for lnum in range(1, 3)
+    call s:AssertBg(lnum, ['112233'])
+  endfor
+  call s:AssertBg(4, ['ABCDEF'])
+  call s:AssertBg(5, ['AABBCC'])
+  call s:AssertBg(6, ['AABBCC'])
+
+  " Newly discovered colors must still be added to the cache.
+  call append('$', '#445566')
+  ColorHighlight
+  call s:AssertBg(7, ['445566'])
+  call assert_equal(7, len(s:Matches()))
+  let updated = s:Matches()
+  ColorHighlight
+  call assert_equal(updated, s:Matches())
+endfunction
+
+function! s:Test_repeat_positional_match() abort
+  call s:Buffer(["\e[31mSAMPLE\e[0m", "\e[31mSAMPLE\e[0m", "A\bA B\bB", "A\bA"])
+  ColorHighlight
+  let matches = s:Matches()
+  call assert_equal(5, len(matches), 'distinct locations must not be collapsed')
+  call s:AssertFg(1, ['CD0000'])
+  call s:AssertFg(2, ['CD0000'])
+  call assert_equal(2, len(filter(copy(matches), 's:Applies(v:val, 3)')))
+  call assert_equal(1, len(filter(copy(matches), 's:Applies(v:val, 4)')))
+  ColorHighlight
+  call assert_equal(matches, s:Matches(), 'positional matches must not be duplicated')
+  ColorClear
+  call assert_equal([], s:Matches(), 'clear must remove nroff and ANSI matches')
+endfunction
+
+function! s:Test_repeat_after_matchdelete() abort
+  call s:Buffer(['#112233 sentinel'])
+  highlight link UnrelatedNONE ErrorMsg
+  let unrelated = matchadd('UnrelatedNONE', 'sentinel')
+  ColorHighlight
+  call s:AssertBg(1, ['112233'])
+  call matchdelete(s:Matches()[0].id)
+  call assert_equal([], s:Matches())
+  ColorHighlight
+  call s:AssertBg(1, ['112233'])
+  call assert_equal(1, len(s:Matches()))
+  call assert_equal([unrelated], map(filter(getmatches(), 'v:val.group ==# "UnrelatedNONE"'), 'v:val.id'))
+  ColorClear
+  call assert_equal([unrelated], map(getmatches(), 'v:val.id'), 'unrelated match survives ColorClear')
+endfunction
+
+function! s:Test_repeat_window_match() abort
+  call s:Buffer(['#112233'])
+  ColorHighlight
+  let first = s:Matches()
+  noautocmd new
+  call s:Buffer(['#112233'])
+  ColorHighlight
+  call s:AssertBg(1, ['112233'])
+  let second = s:Matches()
+  ColorHighlight
+  call assert_equal(second, s:Matches())
+  noautocmd wincmd p
+  ColorHighlight
+  call assert_equal(first, s:Matches())
+endfunction
+
+function! s:Test_repeat_syntax() abort
+  call s:Buffer(['#112233', 'rgb(1,2,3)'])
+  ColorHighlight syntax
+  call assert_equal([], s:Matches())
+  call s:AssertSynBg(1, 1, '112233')
+  ColorHighlight syntax
+  call assert_equal([], s:Matches())
+  call s:AssertSynBg(1, 1, '112233')
+  call s:AssertSynBg(2, 1, '010203')
+endfunction
+
 function! s:Test_syntax_mode() abort
   call s:Buffer(['#112233', 'rgb(1,2,3)', 'hsl(0,100%,50%)', 'red'])
   ColorHighlight syntax
@@ -560,8 +645,6 @@ function! s:Test_window_scope() abort
   call s:AssertBg(1, ['112233'])
 endfunction
 
-" Known issues: these are opt-in, not part of the default passing suite.
-" The assertions describe the desired behavior rather than the current bug.
 function! s:Test_nroff() abort
   call s:Buffer(["A\bA", "_\bB"])
   ColorHighlight
@@ -594,15 +677,6 @@ function! s:Test_disable_ansi() abort
   ColorHighlight
   call assert_equal([], filter(s:Matches(), 's:Applies(v:val, 1)'))
   call s:AssertBg(2, ['112233'])
-endfunction
-
-function! s:Known_repeat_match() abort
-  call s:Buffer(['#112233'])
-  ColorHighlight
-  call s:AssertBg(1, ['112233'])
-  ColorHighlight
-  call s:AssertBg(1, ['112233'])
-  call assert_equal(1, len(s:Matches()))
 endfunction
 
 try
