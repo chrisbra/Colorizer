@@ -37,6 +37,7 @@ Contents                                                        *Colorizer*
             2.14 Control which autocommands trigger  |Colorizer-autocommands| 
             2.15 Rendering colors as virtual text....|Colorizer-virtual-text|
             2.16 Customizing conceal settings........|Colorizer-conceal|
+            2.17 Prefer ARGB format..................|Colorizer-alpha-first|
     3.  Colorizer Mappings...........................|Colorizer-maps|
     4.  Colorizer Tips...............................|Colorizer-tips|
     5.  Colorizer Feedback...........................|Colorizer-feedback|
@@ -313,6 +314,25 @@ coloring by setting the following variable: >
     let g:colorizer_conceal_cursor_mode='nvc'
 
 Default: "nv"
+
+2.17 Prefer ARGB format                            *Colorizer-alpha-first*
+---------------------------------
+You can use `ARGB` format instead of `RGBA` format, by setting:
+
+    `let g:colorizer_alpha_first = 1`
+
+    or, for buffer local:
+
+    `let b:colorizer_alpha_first = 1`
+
+Affected formats:
+
+colorizer_alpha_first   4-digits    8-digits
+---------------------   --------    --------
+0 (default)             #rgba       #rrggbbaa
+1                       #argb       #aarrggbb
+
+Default: 0
 
 ==============================================================================
 3. Colorizer Mappings                                      *Colorizer-maps*
