@@ -4,11 +4,16 @@ AUTOL=$(wildcard autoload/*.vim)
 PLUGIN=$(shell basename "$$PWD")
 VERSION=$(shell sed -n '/Version:/{s/^.*\(\S\.\S\+\)$$/\1/;p}' $(SCRIPT))
 
-.PHONY: $(PLUGIN).vmb
+VIM ?= vim
+
+.PHONY: $(PLUGIN).vmb test
 
 all: uninstall vimball install
 
 vimball: $(PLUGIN).vmb
+
+test:
+	VIM="$(VIM)" ./test/runtest.sh
 
 clean:
 	find . -type f \( -name "*.vba" -o -name "*.orig" -o -name "*.~*" \
