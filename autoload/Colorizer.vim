@@ -2169,7 +2169,9 @@ function! s:SaveOptions(list) "{{{1
 endfunction
 
 function! s:StripParentheses(val) "{{{1
-    return split(matchstr(a:val, '^\(hsl\|rgb\)a\?\s*(\zs[^)]*\ze)'), '\s*,\s*')
+    let args = matchstr(a:val, '^\(hsl\|rgb\)a\?\s*(\zs[^)]*\ze)')
+    let args = substitute(args, '^\s\+\|\s\+$', '', 'g')
+    return split(args, '\s*,\s*')
 endfunction
 
 function! s:ApplyAlphaValue(rgb) "{{{1

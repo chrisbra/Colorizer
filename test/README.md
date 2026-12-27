@@ -50,7 +50,6 @@ They are ordinary assertions, not inverted or swallowed failures:
 
 | Test | Current problem |
 | --- | --- |
-| `rgb_leading_space` | A space immediately after `rgb(` can produce the wrong red component. |
 | `ansi_256_foreground` | An indexed foreground escape can be mistaken for a basic ANSI color. |
 | `ansi_truecolor_foreground` | RGB components in a true-color escape can be mistaken for basic ANSI codes. |
 | `hsla_alpha` | A non-opaque HSLA color is not composited. |

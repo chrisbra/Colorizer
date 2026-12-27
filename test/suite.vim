@@ -114,6 +114,12 @@ function! s:Test_rgb_integer() abort
         \ [['FF0000'], ['0080FF'], ['010203']])
 endfunction
 
+function! s:Test_rgb_leading_space() abort
+  call s:CheckLines(['rgb( 1, 2, 3 )', "rgb(\t4, 5, 6\t)",
+        \ 'rgb( 100%,0%,50% )', 'rgba( 200,100,50,0.5)'],
+        \ [['010203'], ['040506'], ['FF007F'], ['643219']])
+endfunction
+
 function! s:Test_rgb_percent() abort
   call s:CheckLines(['rgb(100%,0%,50%)', 'rgb(0%,100%,0%)'],
         \ [['FF007F'], ['00FF00']])
@@ -436,10 +442,6 @@ endfunction
 
 " Known issues: these are opt-in, not part of the default passing suite.
 " The assertions describe the desired behavior rather than the current bug.
-function! s:Known_rgb_leading_space() abort
-  call s:CheckLines(['rgb( 1, 2, 3 )'], [['010203']])
-endfunction
-
 function! s:Known_ansi_256_foreground() abort
   call s:Buffer(["\e[38;5;196mSAMPLE\e[0m"])
   ColorHighlight
