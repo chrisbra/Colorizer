@@ -18,8 +18,8 @@ The runner can also be called directly from any working directory:
 
 ```sh
 test/runtest.sh
-# Run only selected cases, including the original regression script:
-test/runtest.sh color-function-boundaries rgb_integer syntax_mode
+# Run only selected cases:
+test/runtest.sh color_function_boundaries rgb_integer syntax_mode
 ```
 
 Every case uses a fresh Vim instance with no user configuration, viminfo or
@@ -29,8 +29,7 @@ case is limited to 30 seconds; set `TEST_TIMEOUT` to override that limit.
 
 ## Adding tests
 
-The existing `color-function-boundaries.vim` is run unchanged. Add general
-integration tests to `suite.vim` as `function! s:Test_name() abort` functions,
+Add integration tests to `suite.vim` as `function! s:Test_name() abort` functions,
 using the helpers to inspect actual matches and highlight attributes rather
 than only checking for the absence of error messages. The runner discovers
 these functions automatically.

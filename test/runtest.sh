@@ -1,5 +1,5 @@
 #!/bin/sh
-# Each case runs in a fresh Vim instance, including standalone regression tests.
+# Each case runs in a fresh Vim instance.
 set -eu
 
 vim=${VIM:-vim}
@@ -13,9 +13,9 @@ case "$vim" in
 esac
 cd "$(dirname "$0")/.."
 
-# Discover cases by name; keep the standalone regression in its own process.
+# Discover cases by name.
 if [ "$#" -eq 0 ]; then
-    set -- color-function-boundaries $(sed -n 's/^function! s:Test_\([a-z0-9_]*\)() abort$/\1/p' test/suite.vim)
+    set -- $(sed -n 's/^function! s:Test_\([a-z0-9_]*\)() abort$/\1/p' test/suite.vim)
 elif [ "$#" -eq 1 ] && [ "$1" = --known ]; then
     set -- $(sed -n 's/^function! s:Known_\([a-z0-9_]*\)() abort$/\1/p' test/suite.vim)
 fi
@@ -36,15 +36,11 @@ run_vim() {
 passed=0
 failed=0
 for name do
-    case "$name" in
-        color-function-boundaries) script=test/color-function-boundaries.vim ;;
-        *) script=test/suite.vim ;;
-    esac
     log="$logs/run.log"
     # Ex mode is non-interactive; -V1 retains diagnostics even for silent errors.
     # If a script returns without explicitly exiting, the final :cquit fails it.
     if TERM=xterm-256color LC_ALL=C COLORIZER_TEST="$name" \
-        run_vim -Nu NONE -i NONE -n -es -V1 -S "$script" -c 'cquit' >"$log" 2>&1; then
+        run_vim -Nu NONE -i NONE -n -es -V1 -S test/suite.vim -c 'cquit' >"$log" 2>&1; then
         printf '  PASS %s\n' "$name"
         passed=$((passed + 1))
     else

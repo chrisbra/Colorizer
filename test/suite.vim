@@ -108,6 +108,34 @@ function! s:Test_unicode() abort
   call s:CheckLines([nr2char(0x03B1) . ' #123456 ' . nr2char(0x2603)], [['123456']])
 endfunction
 
+function! s:Test_color_function_boundaries() abort
+  let lines = [
+        \ 'local color = HexToRGB(0xF6B742FF)',
+        \ 'customrgb(22, 42, 62)',
+        \ 'customrgba(23, 43, 63, 0.5)',
+        \ 'customhsl(11, 21%, 31%)',
+        \ 'customhsla(12, 22%, 32%, 0.5)',
+        \ 'rgb(22, 42, 62)',
+        \ 'background: rgba(23, 43, 63, 0.5)',
+        \ 'color: hsl(11, 21%, 31%)',
+        \ 'background: hsla(12, 22%, 32%, 0.5)']
+  let expected = [[], [], [], [], [], ['162A3E'], ['0C1620'], ['60453E'], ['322420']]
+  call s:CheckLines(lines, expected)
+
+  ColorClear
+  ColorHighlight syntax
+  call assert_equal([], s:Matches())
+  for lnum in range(1, len(lines))
+    let col = match(getline(lnum), '\c\%(rgb\|hsl\)a\?(') + 1
+    call assert_true(col > 0, getline(lnum))
+    if empty(expected[lnum - 1])
+      call assert_notmatch('^Color_', synIDattr(synID(lnum, col, 1), 'name'), getline(lnum))
+    else
+      call s:AssertSynBg(lnum, col, expected[lnum - 1][0])
+    endif
+  endfor
+endfunction
+
 function! s:Test_rgb_integer() abort
   call s:CheckLines(['rgb(255, 0, 0)', 'rgb(0,128,255)', 'rgb(1, 2, 3)'],
         \ [['FF0000'], ['0080FF'], ['010203']])
