@@ -347,6 +347,81 @@ function! s:Test_ansi_truecolor() abort
   call s:AssertFg(1, ['0C1638'])
 endfunction
 
+function! s:Test_ansi_256_foreground() abort
+  call s:Buffer(["\e[38;5;196mSAMPLE\e[0m", "\e[38;5;34mSAMPLE\e[0m",
+        \ "\e[38:5:196mSAMPLE\e[0m", '\033[38;5;196mSAMPLE\033[0m',
+        \ "\e[38;5;142mSAMPLE\e[0m"])
+  ColorHighlight
+  call s:AssertFg(1, ['FF0000'])
+  call s:AssertFg(2, ['00AF00'])
+  call s:AssertFg(3, ['FF0000'])
+  call s:AssertFg(4, ['FF0000'])
+  call s:AssertFg(5, ['AFAF00'])
+  for lnum in range(1, 5)
+    call s:AssertBg(lnum, [''])
+  endfor
+endfunction
+
+function! s:Test_ansi_truecolor_foreground() abort
+  call s:Buffer(["\e[38;2;12;34;56mSAMPLE\e[0m", "\e[38;2;96;32;31mSAMPLE\e[0m",
+        \ "\e[38:2:12:34:56mSAMPLE\e[0m", "\e[38:2:0:12:34:56mSAMPLE\e[0m",
+        \ "\e[38;2;42;34;56mSAMPLE\e[0m"])
+  ColorHighlight
+  call s:AssertFg(1, ['0C2238'])
+  call s:AssertFg(2, ['60201F'])
+  call s:AssertFg(3, ['0C2238'])
+  call s:AssertFg(4, ['0C2238'])
+  call s:AssertFg(5, ['2A2238'])
+  for lnum in range(1, 5)
+    call s:AssertBg(lnum, [''])
+  endfor
+endfunction
+
+function! s:Test_ansi_mixed_colors() abort
+  call s:Buffer(["\e[38;5;196;48;5;21mSAMPLE\e[0m",
+        \ "\e[38;2;12;34;56;48;2;90;31;97mSAMPLE\e[0m",
+        \ "\e[31;48;2;12;34;56mSAMPLE\e[0m",
+        \ "\e[38;5;196;42mSAMPLE\e[0m",
+        \ "\e[38;2;12;34;56m\e[48;5;21mSAMPLE\e[0m"])
+  ColorHighlight
+  call s:AssertFg(1, ['FF0000'])
+  call s:AssertBg(1, ['0000FF'])
+  call s:AssertFg(2, ['0C2238'])
+  call s:AssertBg(2, ['5A1F61'])
+  call s:AssertFg(3, ['CD0000'])
+  call s:AssertBg(3, ['0C2238'])
+  call s:AssertFg(4, ['FF0000'])
+  call s:AssertBg(4, ['00CD00'])
+  call s:AssertFg(5, ['0C2238'])
+  call s:AssertBg(5, ['0000FF'])
+endfunction
+
+function! s:Test_ansi_color_order() abort
+  call s:Buffer(["\e[38;5;196;32mSAMPLE\e[0m", "\e[31;38;5;196mSAMPLE\e[0m",
+        \ "\e[31;1mSAMPLE\e[0m", "\e[01;31mSAMPLE\e[0m", "\e[91mSAMPLE\e[0m",
+        \ "\e[101mSAMPLE\e[0m", "\e[1;31;22mSAMPLE\e[0m",
+        \ "\e[31;48;5;21;0;32mSAMPLE\e[0m"])
+  ColorHighlight
+  call s:AssertFg(1, ['00CD00'])
+  call s:AssertFg(2, ['FF0000'])
+  call s:AssertFg(3, ['FF0000'])
+  call s:AssertFg(4, ['FF0000'])
+  call s:AssertFg(5, ['FF0000'])
+  call s:AssertBg(6, ['FF0000'])
+  call s:AssertFg(7, ['CD0000'])
+  call s:AssertFg(8, ['00CD00'])
+  call s:AssertBg(8, [''])
+endfunction
+
+function! s:Test_ansi_invalid_arguments() abort
+  call s:Buffer(["\e[38;5;999;31mSAMPLE\e[0m", "\e[38;2;999;34;56;32mSAMPLE\e[0m",
+        \ "\e[58;2;12;34;56;31mSAMPLE\e[0m"])
+  ColorHighlight
+  call s:AssertFg(1, ['CD0000'])
+  call s:AssertFg(2, ['00CD00'])
+  call s:AssertFg(3, ['CD0000'])
+endfunction
+
 function! s:Test_ansi_clear() abort
   call s:Buffer(["\e[31mSAMPLE\e[0m"])
   setlocal conceallevel=1 concealcursor=n
@@ -442,18 +517,6 @@ endfunction
 
 " Known issues: these are opt-in, not part of the default passing suite.
 " The assertions describe the desired behavior rather than the current bug.
-function! s:Known_ansi_256_foreground() abort
-  call s:Buffer(["\e[38;5;196mSAMPLE\e[0m"])
-  ColorHighlight
-  call s:AssertFg(1, ['FF0000'])
-endfunction
-
-function! s:Known_ansi_truecolor_foreground() abort
-  call s:Buffer(["\e[38;2;12;34;56mSAMPLE\e[0m"])
-  ColorHighlight
-  call s:AssertFg(1, ['0C2238'])
-endfunction
-
 function! s:Known_hsla_alpha() abort
   call s:CheckLines(['hsla(0,100%,50%,0.5)'], [['800000']])
 endfunction

@@ -2026,73 +2026,80 @@ function! s:Ansi2Color(chars) "{{{1
                         \ }
     endif
 
-    let fground = ""
-    let bground = ""
-    let check = [0,0] " check fground and bground color
+    let colors = ['NONE', 'NONE']
+    let basic = [-1, -1]
+    let bold = 0
 
-    if a:chars =~ '48;5;\d\+'
-        let check[0] = 0
-    elseif a:chars=~ '.*[39][0-7]\(;1\)\?[m;]'  " Check 30-37 and 90-97 colors
-        let check[0] = 1
-    elseif a:chars =~ '.*38\([:;]\)2\1'
-        let check[0] = 2 " Uses True Color Support
-    elseif a:chars =~ '.*38\([:;]\)5\1'
-        let check[0] = 3 " Uses 256 Color Support
-    endif
-    if a:chars =~ '48;5;\d\+'
-        let check[1] = 3
-    elseif a:chars =~ '.*48\([:;]\)2\1'
-        let check[1] = 2
-    elseif a:chars=~ '.*4[0-7]\(;1\)\?[m;]'
-        let check[1] = 1
-    elseif a:chars=~ '.*10[0-7]\(;1\)\?[m;]'  " Same as 40-47
-        let check[1] = 1
-    endif
-
-    if check[0] == 2
-        " Check for TrueColor Support
-        " Esc[38;2;<red>;<green>;<blue>
-        " 38: background color
-        " 48: foregournd color
-        " delimiter could be either : or ;
-        " skip leading ESC [ and trailing m char
-        let pat = split(a:chars[2:-2], '[:;]')
-        if pat[0] == 38 " background color
-            let fground = printf("%.2X%.2X%.2X", pat[2], pat[3], pat[4])
-        elseif a:pat[1] == 48 " foreground color
-            let bground = printf("%.2X%.2X%.2X", pat[2], pat[3], pat[4])
-        endif
-    elseif check[0] == 3
-        let nr = matchstr(a:chars, '\%x1b\[38;5;\zs\d\+\zem')
-        let fground = s:Term2RGB(nr)
-    elseif check[1] == 3
-        let nr = matchstr(a:chars, '\%x1b\[48;5;\zs\d\+\zem')
-        let bground = s:Term2RGB(nr)
-    else
-        for val in ["std", "bold"]
-            for key in keys(s:term2ansi[val])
-                let bright = (val == "std" ? "" : ";1")
-
-                if check[0] " Check for a match of the foreground color
-                    if a:chars =~ ".*".key.bright."[m;]"
-                        let fground = s:term2ansi[val][key]
+    " Interpret SGR parameters in order. Extended color arguments must be
+    " consumed together, rather than searched for individual color codes.
+    for sequence in split(a:chars, '\%(\%x1b\|\\033\)\[')
+        let params = split(sequence[:-2], ';', 1)
+        while !empty(params)
+            let fields = split(remove(params, 0), ':', 1)
+            let code = str2nr(remove(fields, 0))
+            if code == 38 || code == 48 || code == 58
+                if empty(fields)
+                    " Semicolon form: 38;5;index or 38;2;r;g;b.
+                    if empty(params)
+                        break
+                    endif
+                    let mode = str2nr(remove(params, 0))
+                    let nvalues = mode == 5 ? 1 : mode == 2 ? 3 : 0
+                    if nvalues == 0 || len(params) < nvalues
+                        break
+                    endif
+                    let values = remove(params, 0, nvalues - 1)
+                else
+                    " Colon form: the subparameters are already grouped.
+                    let mode = str2nr(remove(fields, 0))
+                    let values = fields
+                    if mode == 2 && len(values) == 4 && values[0] ==# '0'
+                        " Optional default color-space identifier.
+                        call remove(values, 0)
                     endif
                 endif
-                if check[1] "Check for background color
-                    if a:chars =~ ".*".(key+10).bright."[m;]"
-                        let bground = s:term2ansi[val][key]
-                    endif
+                if code == 58
+                    " Underline color is not supported, but consumes arguments.
+                    continue
                 endif
-                if !empty(bground) && !empty(fground)
-                    break
+                let channel = code == 38 ? 0 : 1
+                call map(values, 'str2nr(v:val)')
+                if mode == 5 && len(values) == 1 && values[0] >= 0 && values[0] < len(s:colortable)
+                    let colors[channel] = s:Term2RGB(values[0])
+                    let basic[channel] = -1
+                elseif mode == 2 && len(values) == 3 && min(values) >= 0 && max(values) <= 255
+                    let colors[channel] = printf('%02X%02X%02X', values[0], values[1], values[2])
+                    let basic[channel] = -1
                 endif
-            endfor
-            if !empty(fground) && !empty(bground)
-                break
+            elseif !empty(fields)
+                " Ignore unsupported colon subparameters as a single unit.
+                continue
+            elseif code == 0
+                let colors = ['NONE', 'NONE']
+                let basic = [-1, -1]
+                let bold = 0
+            elseif code == 1
+                let bold = 1
+            elseif code == 22
+                let bold = 0
+            elseif code == 39 || code == 49
+                let channel = code == 39 ? 0 : 1
+                let colors[channel] = 'NONE'
+                let basic[channel] = -1
+            elseif has_key(s:term2ansi.std, code)
+                let basic[0] = code
+            elseif has_key(s:term2ansi.std, code - 10)
+                let basic[1] = code - 10
             endif
-        endfor
-    endif
-    return [(empty(fground) ? 'NONE' : fground), (empty(bground) ? "NONE" : bground)]
+        endwhile
+    endfor
+
+    for channel in [0, 1]
+        if basic[channel] >= 0
+            let colors[channel] = s:term2ansi[bold ? 'bold' : 'std'][basic[channel]]
+        endif
+    endfor
+    return colors
 endfunction
 
 function! s:TermConceal(pattern) "{{{1

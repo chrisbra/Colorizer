@@ -50,8 +50,6 @@ They are ordinary assertions, not inverted or swallowed failures:
 
 | Test | Current problem |
 | --- | --- |
-| `ansi_256_foreground` | An indexed foreground escape can be mistaken for a basic ANSI color. |
-| `ansi_truecolor_foreground` | RGB components in a true-color escape can be mistaken for basic ANSI codes. |
 | `hsla_alpha` | A non-opaque HSLA color is not composited. |
 | `alpha_light_background` | Alpha compositing with a non-black Normal background can produce the wrong result. |
 | `repeat_match` | Repeated `ColorHighlight` calls can create duplicate matches. |
