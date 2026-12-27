@@ -50,8 +50,6 @@ They are ordinary assertions, not inverted or swallowed failures:
 
 | Test | Current problem |
 | --- | --- |
-| `hsla_alpha` | A non-opaque HSLA color is not composited. |
-| `alpha_light_background` | Alpha compositing with a non-black Normal background can produce the wrong result. |
 | `repeat_match` | Repeated `ColorHighlight` calls can create duplicate matches. |
 
 Run all known issues with:
@@ -60,7 +58,7 @@ Run all known issues with:
 test/runtest.sh --known
 ```
 
-Or select one by name, e.g. `test/runtest.sh hsla_alpha`. These commands return
+Or select one by name, e.g. `test/runtest.sh repeat_match`. These commands return
 a non-zero status while the corresponding bug is present. When a bug is fixed,
 rename its function from `s:Known_name()` to `s:Test_name()` to promote it to
 the default suite.

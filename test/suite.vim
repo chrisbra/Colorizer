@@ -85,9 +85,8 @@ function! s:Test_hex_long() abort
 endfunction
 
 function! s:Test_hex_alpha() abort
-  " Use a black Normal background and a non-boundary channel for partial alpha.
-  call s:CheckLines(['#C80000FF', '#C8000080', '#C8000000'],
-        \ [['C80000'], ['650000'], ['000000']])
+  call s:CheckLines(['#C80000FF', '#C8000080', '#C8000000', '#FF000080'],
+        \ [['C80000'], ['650000'], ['000000'], ['800000']])
 endfunction
 
 function! s:Test_hex_boundaries() abort
@@ -147,6 +146,52 @@ endfunction
 function! s:Test_hsla_opaque() abort
   call s:CheckLines(['hsla(0,100%,50%,1)', 'hsla(120,100%,50%,1)'],
         \ [['FF0000'], ['00FF00']])
+endfunction
+
+function! s:Test_hsla_alpha() abort
+  call s:CheckLines(['hsla(0,100%,50%,0)', 'hsla(0,100%,50%,0.5)',
+        \ 'hsla(0,100%,50%,1)', 'hsla(120,100%,50%,0.5)'],
+        \ [['000000'], ['800000'], ['FF0000'], ['008000']])
+endfunction
+
+function! s:Test_alpha_light_background() abort
+  highlight Normal guifg=#000000 guibg=#FFFFFF
+  call s:CheckLines(['rgba(200,100,50,0)', 'rgba(200,100,50,0.5)',
+        \ 'rgba(200,100,50,1)', 'hsla(0,100%,50%,0.5)', '#FF000080', '#12345600'],
+        \ [['FFFFFF'], ['E4B299'], ['C86432'], ['FF8080'], ['FF7F7F'], ['FFFFFF']])
+endfunction
+
+function! s:Test_alpha_colored_background() abort
+  highlight Normal guibg=#A1B2C3
+  call s:CheckLines(['rgba(1,2,3,0)', 'rgba(1,2,3,0.5)',
+        \ 'rgba(161,178,195,0.5)', 'hsla(0,100%,50%,0.5)'],
+        \ [['A1B2C3'], ['515A63'], ['A1B2C3'], ['D05962']])
+endfunction
+
+function! s:Test_alpha_named_background() abort
+  highlight Normal guibg=White
+  call s:CheckLines(['rgba(0,0,0,0)', 'hsla(0,100%,50%,0.5)'],
+        \ [['FFFFFF'], ['FF8080']])
+endfunction
+
+function! s:Test_alpha_terminal_background() abort
+  set notermguicolors t_Co=256
+  highlight Normal guibg=#FFFFFF ctermbg=67
+  call s:CheckLines(['rgba(1,3,5,0)', 'rgba(1,3,5,0.5)', 'hsla(0,100%,50%,0.5)', '#12345600'],
+        \ [['5F87AF'], ['30455A'], ['AF4458'], ['5F87AF']])
+endfunction
+
+function! s:Test_alpha_terminal_black() abort
+  set notermguicolors t_Co=256
+  highlight Normal guibg=#FFFFFF ctermbg=0
+  call s:CheckLines(['rgba(200,100,50,0)', 'rgba(200,100,50,0.5)'],
+        \ [['000000'], ['643219']])
+endfunction
+
+function! s:Test_alpha_undefined_background() abort
+  highlight Normal guibg=NONE ctermbg=NONE
+  call s:CheckLines(['rgba(200,100,50,0)', 'hsla(0,100%,50%,0.5)', '#12345600'],
+        \ [['C86432'], ['FF0000'], ['123456']])
 endfunction
 
 function! s:Test_css_names() abort
@@ -517,15 +562,6 @@ endfunction
 
 " Known issues: these are opt-in, not part of the default passing suite.
 " The assertions describe the desired behavior rather than the current bug.
-function! s:Known_hsla_alpha() abort
-  call s:CheckLines(['hsla(0,100%,50%,0.5)'], [['800000']])
-endfunction
-
-function! s:Known_alpha_light_background() abort
-  highlight Normal guifg=#000000 guibg=#FFFFFF
-  call s:CheckLines(['rgba(200,100,50,0)'], [['FFFFFF']])
-endfunction
-
 function! s:Test_nroff() abort
   call s:Buffer(["A\bA", "_\bB"])
   ColorHighlight

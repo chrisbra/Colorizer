@@ -1011,8 +1011,8 @@ function! s:PreviewColorHex(match) "{{{2
     if len(split(pattern, '\zs')) == 8
         " apply alpha value
         let l = split(pattern, '..\zs')
-        call map(l, 'printf("%2d", "0x".v:val)')
-        let l[3] = string(str2float(l[3])/255)  " normalize to 0-1
+        call map(l, 'str2nr(v:val, 16)')
+        let l[3] = l[3] / 255.0  " normalize to 0-1 without rounding to a string
         let l = s:ApplyAlphaValue(l)
         let color = printf("%02X%02X%02X", l[0], l[1], l[2])
     endif
@@ -2185,41 +2185,39 @@ function! s:ApplyAlphaValue(rgb) "{{{1
     " Add Alpha Value to RGB values
     " takes a list of [ rr, gg, bb, aa] values
     " alpha can be 0-1
-    let bg = <sid>SynID('Normal', 'bg')
-    if empty(bg)
-        return a:rgb[0:3]
-    else
-        if !exists("s:colortable")
+    let bg = synIDattr(synIDtrans(hlID('Normal')), 'bg#', s:HasGui() ? 'gui' : 'cterm')
+    if bg =~# '^#\x\{6}$'
+        " GUI background: convert each hexadecimal channel to a number.
+        let bg_rgb = map(split(bg[1:], '..\zs'), 'str2nr(v:val, 16)')
+    elseif bg =~# '^\d\+$'
+        " Terminal background: the color table already contains RGB numbers.
+        if !exists('s:colortable')
             call s:ColortableInit()
         endif
-        if (bg =~? '\d\{1,3}') && bg < 256
-            " Xterm color code
-            " (add dummy in front of it, will be split later)
-            let bg = '#'.join(s:colortable[bg])
+        let idx = str2nr(bg)
+        if idx >= len(s:colortable)
+            return a:rgb[0:2]
         endif
-        let rgb = []
-        let bg_ = split(bg[1:], '..\zs')
-        let alpha = str2float(a:rgb[3])
-        if alpha > 1
-            let alpha = 1 + 0.0
-        elseif alpha < 0
-            let alpha = 0 + 0.0
-        endif
-        let i = 0
-        for value in a:rgb[0:2]
-            let value += 0 " convert to nr
-            let value = float2nr(ceil(value * alpha) + ceil((bg_[i]+0)*(1-alpha)))
-            if value > 255
-                let value = 255
-            elseif value < 0
-                let value = 0
-            endif
-            call add(rgb, value)
-            let i+=1
-            unlet value " reset type of value
-        endfor
-        return rgb
+        let bg_rgb = s:colortable[idx]
+    else
+        " No known background: keep the original RGB color.
+        return a:rgb[0:2]
     endif
+
+    let alpha = type(a:rgb[3]) == v:t_float ? a:rgb[3] : str2float(a:rgb[3])
+    if alpha > 1
+        let alpha = 1.0
+    elseif alpha < 0
+        let alpha = 0.0
+    endif
+    let rgb = []
+    for i in range(3)
+        let value = a:rgb[i] + 0
+        " Round the blended channel once, preserving the existing ceil policy.
+        let value = float2nr(ceil(bg_rgb[i] + (value - bg_rgb[i]) * alpha))
+        call add(rgb, min([255, max([0, value])]))
+    endfor
+    return rgb
 endfunction
 
 function! s:HSL2RGB(h, s, l, ...) "{{{1
@@ -2235,7 +2233,7 @@ function! s:HSL2RGB(h, s, l, ...) "{{{1
     let g = float2nr(s:Hue2RGB(m1, m2, a:h))
     let b = float2nr(s:Hue2RGB(m1, m2, a:h - 120))
     if a:0
-        let rgb = s:ApplyAlphaValue([r, g, b, a:1])
+        let [r, g, b] = s:ApplyAlphaValue([r, g, b, a:1])
     endif
     return printf("%02X%02X%02X", r, g, b)
 endfunction
