@@ -947,7 +947,7 @@ function! s:ColorRGBValues(val) "{{{2
         let rgb = s:ApplyAlphaValue(rgb)
     endif
     let clr = printf("%02X%02X%02X", rgb[0],rgb[1],rgb[2])
-    call s:SetMatcher(a:val, {'bg': clr})
+    call s:SetMatcher('\<' . a:val, {'bg': clr})
     if s:use_virtual_text
       return a:val
     endif
@@ -967,7 +967,7 @@ function! s:ColorHSLValues(val) "{{{2
     endif
     let str = s:PrepareHSLArgs(hsl)
 
-    call s:SetMatcher(a:val, {'bg': str})
+    call s:SetMatcher('\<' . a:val, {'bg': str})
     if s:use_virtual_text
       return a:val
     endif
@@ -1524,11 +1524,11 @@ function! s:ColorInit(...) "{{{1
     "                            using this entry
     "                       ´ 5) reltime for dumping statistics
     let s:color_patterns = {
-        \ 'rgb': ['rgb(\s*\%(\d\+%\?[^)]*\)\{3})',
+        \ 'rgb': ['\<rgb(\s*\%(\d\+%\?[^)]*\)\{3})',
             \ function("s:ColorRGBValues"), 'colorizer_rgb', 1, [] ],
-        \ 'rgba': ['rgba(\s*\%(\d\+%\?\D*\)\{3}\%(\%(0\?\%(.\d\+\)\?\)\|1\))',
+        \ 'rgba': ['\<rgba(\s*\%(\d\+%\?\D*\)\{3}\%(\%(0\?\%(.\d\+\)\?\)\|1\))',
             \ function("s:ColorRGBValues"), 'colorizer_rgba', 1, [] ],
-        \ 'hsla': ['hsla\=(\s*\%(\d\+%\?\D*\)\{3}\%(\%(0\?\%(.\d\+\)\?\)\|1\)\=)',
+        \ 'hsla': ['\<hsla\=(\s*\%(\d\+%\?\D*\)\{3}\%(\%(0\?\%(.\d\+\)\?\)\|1\)\=)',
             \ function("s:ColorHSLValues"), 'colorizer_hsla', 1, [] ],
         \ 'vimcolors':  ['\%(gui[fb]g\|cterm[fb]g\)\s*=\s*\<\%(\d\+\|#\x\{6}\|\w\+\)\>',
             \ function("s:PreviewVimColors"), 'colorizer_vimcolors', '&ft ==# "vim"', [] ],
